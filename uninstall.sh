@@ -55,6 +55,7 @@ rm $SYSTEM_FOLDER/etc/cron.hourly/add-bird4_routes.sh
 
 # Remove bird lists
 rm -r $SYSTEM_FOLDER/etc/bird4*.list
+rm -f $SYSTEM_FOLDER/etc/bird6*.list
 
 #IPset4Static addon
 if [ -d "$HOME_FOLDER/IPset4Static" ]; then

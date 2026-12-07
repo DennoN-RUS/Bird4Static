@@ -5,6 +5,8 @@ ISP=ISPINPUT
 #ISP_GW=$(ip route | grep -m 1 -E "via.*$ISP" | awk '{print $3}')
 VPN1=VPN1INPUT
 URLS="URLINPUT"
+ #Set IPV6=0 to disable IPv6 route generation (auto-detected by default)
+#IPV6=0
 
  #SCRIPT VARIABE
 HOMEPATH=HOMEFOLDERINPUT
@@ -18,6 +20,8 @@ get_info_func $1
 WORK_FILES="$BLACKLIST \
             $ROUTE_FORCE_ISP $ROUTE_FORCE_VPN1 \
             $ROUTE_BASE_VPN \
+            $ROUTE6_FORCE_ISP $ROUTE6_FORCE_VPN1 \
+            $ROUTE6_BASE_VPN \
             $MD5_SUM"
 INIT=$1
 init_files_func $WORK_FILES
@@ -30,12 +34,17 @@ vpn_bird_func $BIRD_CONF $VPN1
 
  #BASE_LIST
 curl_funk $URLS $BLACKLIST | diff_funk $BLACKLIST -
-ipr_func lo $BLACKLIST | diff_funk $ROUTE_BASE_VPN -
+ipr_func lo $BLACKLIST 4 | diff_funk $ROUTE_BASE_VPN -
+if [ "$IPV6" = "1" ] && has_ipv6_literal_func "$BLACKLIST"; then ipr_func lo $BLACKLIST 6 | diff_funk $ROUTE6_BASE_VPN -; fi
 
  #FORCE_LIST
 if [ ! -z "$ISP_GW" ]; then ISP=$ISP_GW; fi
-ipr_func $ISP $ISPTXT | diff_funk $ROUTE_FORCE_ISP -
-ipr_func $VPN1 $VPNTXT | diff_funk $ROUTE_FORCE_VPN1 -
+ipr_func $ISP $ISPTXT 4 | diff_funk $ROUTE_FORCE_ISP -
+ipr_func $VPN1 $VPNTXT 4 | diff_funk $ROUTE_FORCE_VPN1 -
+if [ "$IPV6" = "1" ]; then
+  ipr_func $ISP $ISPTXT 6 | diff_funk $ROUTE6_FORCE_ISP -
+  ipr_func $VPN1 $VPNTXT 6 | diff_funk $ROUTE6_FORCE_VPN1 -
+fi
 
  #RESTART BIRD
 restart_bird_func

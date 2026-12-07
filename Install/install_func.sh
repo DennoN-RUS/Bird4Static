@@ -4,6 +4,11 @@ install_packages_func(){
   $SYSTEM_FOLDER/bin/opkg upgrade busybox
   # Installing packages
   $SYSTEM_FOLDER/bin/opkg install bird2 bird2c curl cron bind-dig bind-libs iprange whois diffutils patch jq
+  # IPv6 route generation requires iprange >= 2.0
+  if ! $SYSTEM_FOLDER/bin/iprange --has-ipv6 >/dev/null 2>&1; then
+    echo -e "\nAttention: installed iprange does not support IPv6."
+    echo "IPv6 route generation will be disabled. Install iprange >= 2.0 to enable it."
+  fi
 }
 
 # Create start folders
@@ -131,7 +136,7 @@ configure_download_mode_func(){
 
 # File mode
 configure_file_mode_func(){
-  sed -i '/$BLACKLIST -/s/^/#/; /$ROUTE_BASE_VPN -/s/^/#/' $SCRIPTS/add-bird4_routes.sh
+  sed -i '/$BLACKLIST -/s/^/#/; /$ROUTE_BASE_VPN -/s/^/#/; /$ROUTE6_BASE_VPN -/s/^/#/' $SCRIPTS/add-bird4_routes.sh
 }
 
 # BGP mode
@@ -163,6 +168,10 @@ configure_bgp_mode_func(){
 show_interfaces_func(){
   echo -e "\n----------------------"
   ip addr show | awk -F" |/" '{gsub(/^ +/,"")}/inet /{print $(NF), $2}'
+  ip -6 addr show 2>/dev/null | awk '
+    /^[0-9]+: /{ iface=$2; sub(/:$/,"",iface); sub(/@.*/,"",iface) }
+    /inet6 /{ print iface, $2 }
+  ' | sed 's/\/.*//'
 }
 
 # Config ISP
@@ -214,6 +223,7 @@ ln_scripts_func(){
 # Remove old generated lists
 rm_old_list_func(){
   find $SYSTEM_FOLDER/etc/ -type f -name bird4*.list -exec rm -f {} \;
+  find $SYSTEM_FOLDER/etc/ -type f -name bird6*.list -exec rm -f {} \;
   if [ -f $SCRIPTS/sum.md5 ]; then
     rm $SCRIPTS/sum.md5
   fi

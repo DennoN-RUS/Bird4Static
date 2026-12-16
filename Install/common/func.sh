@@ -25,12 +25,14 @@ ipv6_support_func() {
   iprange --has-ipv6 >/dev/null 2>&1
 }
 
-if [ -z "${IPV6:-}" ]; then
-  if ipv6_support_func; then IPV6=1; else IPV6=0; fi
-elif [ "${IPV6:-}" = "1" ] && ! ipv6_support_func; then
-  echo "IPv6 is not supported by iprange or kernel, disabling IPv6 route generation" >&2
-  IPV6=0
-fi
+ipv6_init_func() {
+  if [ -z "${IPV6:-}" ]; then
+    if ipv6_support_func; then IPV6=1; else IPV6=0; fi
+  elif [ "${IPV6:-}" = "1" ] && ! ipv6_support_func; then
+    echo "IPv6 is not supported by iprange or kernel, disabling IPv6 route generation" >&2
+    IPV6=0
+  fi
+}
 
  #INFO VARIABLE
 VERSION=VERSIONINPUT

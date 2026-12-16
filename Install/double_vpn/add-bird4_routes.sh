@@ -14,6 +14,9 @@ HOMEPATH=HOMEFOLDERINPUT
 
 source $HOMEPATH/scripts/func.sh
 
+ #CHECK IPV6
+ipv6_init_func
+
  #GET INFO ABOUT SCRIPT
 get_info_func $1
 
